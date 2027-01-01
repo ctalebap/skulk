@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skulk animal quiz</title>
+<meta name="claude:search" content="Skulk is a word quiz game about collective nouns for animals, such as a murder of crows. The player picks the real group word from six options, one of them a joke, and missed words come back more often, like flashcards with spaced repetition. It shows a moonlit forest with a fox that reacts to each answer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{--night:#0f3634;--deep:#0a2524;--mid:#1d5550;--moon:#ffe7ae;--fox:#ff7b32;--paper:#fff6e2;--ink:#17302e;--soft:#b9d6cc}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:var(--deep);color:var(--paper);font:600 16px/1.45 Nunito,"Trebuchet MS",sans-serif;overflow-x:clip}
+#app{min-height:100%;display:flex;flex-direction:column}
+button,summary{font:inherit;cursor:pointer;min-height:44px}
+button{border:0;border-radius:14px;color:inherit;background:none}
+:focus-visible{outline:3px solid var(--moon);outline-offset:3px}
+h1,h2{font-family:"Bagel Fat One","Arial Black",sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0}
+[hidden]{display:none!important}
+
+#scene{position:relative;overflow:hidden;background:var(--night);height:clamp(170px,29vh,300px);flex:none}
+#scene>svg:first-child{position:absolute;inset:0;width:100%;height:100%}
+.home #scene{height:clamp(300px,50vh,480px)}
+#herd{position:absolute;left:0;right:0;bottom:12%;text-align:center;font-size:clamp(34px,8vw,58px);line-height:1;white-space:nowrap;padding-right:22%}
+#herd span{display:inline-block;margin:0 .06em}
+#herd span:nth-child(even){transform:translateY(-.28em) scale(.82)}
+#fox{position:absolute;right:max(2%,calc(50% - 560px));bottom:-6px;width:clamp(96px,20vw,190px);transition:transform .25s}
+.home #fox{width:clamp(190px,42vw,330px);right:max(4%,calc(50% - 520px))}
+#fox .shut,#fox .sad{display:none}
+.good #fox{transform:translateY(-12px) rotate(-3deg)}
+.good #fox .open,.bad #fox .grin{display:none}
+.good #fox .shut,.bad #fox .sad{display:inline}
+.bad #fox{transform:translateY(16px)}
+#name{position:absolute;left:max(5vw,calc(50% - 520px));top:11%;color:var(--paper);font-size:clamp(68px,17vw,170px)}
+
+main{flex:1;width:100%;max-width:1072px;margin:0 auto;padding:18px 16px 28px}
+.lead{font-size:18px;max-width:34em}
+.go{background:var(--fox);color:#2a0f00;font-weight:800;font-size:18px;padding:12px 26px}
+.go:hover{background:#ff9154}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px}
+.quiet{border:2px solid var(--mid);padding:8px 18px}
+.quiet:hover{border-color:var(--soft)}
+.bar{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--mid);margin:26px 0 8px}
+.bar i:first-child{background:var(--moon)}.bar i:last-child{background:var(--fox)}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;color:var(--soft)}
+.key b{color:var(--paper)}
+details{margin-top:18px}
+summary{display:flex;align-items:center;color:var(--moon)}
+.words{list-style:none;padding:0;margin:4px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:0 28px}
+.words li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--mid)}
+.words small{color:var(--soft);font-size:14px;white-space:nowrap}
+
+#top{display:flex;align-items:center;gap:16px;color:var(--soft)}
+#top button{padding:0 8px;margin-left:-8px}
+#track{flex:1;display:flex;gap:4px}
+#track i{flex:1;height:8px;border-radius:4px;background:var(--mid)}
+#track .y{background:var(--moon)}#track .n{background:var(--fox)}#track .now{background:var(--soft)}
+#q{font-size:clamp(28px,6vw,46px);margin:10px 0 16px}
+#q u{text-decoration:none;display:inline-block;border-bottom:4px solid var(--fox);min-width:2.4em;line-height:.95}
+#q u.done{color:var(--moon);min-width:0}
+#opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#opts button{background:var(--paper);color:var(--ink);min-height:60px;padding:6px 12px;font-weight:800;font-size:clamp(15px,4vw,19px);line-height:1.15;text-align:left;display:flex;align-items:center;gap:10px;box-shadow:0 4px 0 #d9c594;overflow-wrap:anywhere}
+#opts button:not(:disabled):hover{background:var(--moon)}
+#opts kbd{font:800 14px Nunito,sans-serif;color:#7a6534;flex:none}
+#opts small{display:block;font-weight:600;font-size:13px;margin-top:2px}
+#opts button:disabled{cursor:default;background:var(--mid);color:var(--paper);box-shadow:none}
+#opts button:disabled kbd{color:var(--soft)}
+#opts button.right{background:var(--moon);color:var(--ink)}
+#opts button.wrong{background:var(--fox);color:#2a0f00}
+#opts .right kbd,#opts .wrong kbd{color:inherit!important;font-size:20px}
+#say{margin-top:16px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+#say p{flex:1 1 300px;max-width:62ch}
+#say b{color:var(--moon)}
+@media(min-width:700px){#opts{grid-template-columns:repeat(3,minmax(0,1fr))}#opts button{min-height:72px}}
+@media(max-width:699px){#opts kbd{display:none}#opts .right kbd,#opts .wrong kbd{display:inline}}
+@media(prefers-reduced-motion:reduce){#fox{transition:none}}
+</style>
+</head>
+<body>
+<div id="app" class="home">
+  <div id="scene">
+    <svg viewBox="0 0 1200 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0c2f33"/><stop offset="1" stop-color="#2f7a6b"/></linearGradient></defs>
+      <path fill="url(#sky)" d="M0 0h1200v400H0z"/>
+      <circle cx="690" cy="120" r="78" fill="#ffe7ae"/><path d="M720 48a78 78 0 0 1-46 148 90 90 0 0 0 46-148z" fill="#f3cf83"/>
+      <g fill="#ffe7ae"><circle cx="90" cy="70" r="3"/><circle cx="260" cy="36" r="2"/><circle cx="420" cy="96" r="3"/><circle cx="540" cy="40" r="2"/><circle cx="880" cy="56" r="3"/><circle cx="1010" cy="110" r="2"/><circle cx="1130" cy="48" r="3"/></g>
+      <path fill="#2a6b5f" d="M0 270Q180 190 380 250T780 230T1200 240V400H0z"/>
+      <g id="pines" fill="#1b514a"></g>
+      <path fill="#1b514a" d="M0 312Q260 260 560 300T1200 285V400H0z"/>
+      <path fill="#0a2524" d="M0 366Q300 326 640 352T1200 340V400H0z"/>
+    </svg>
+    <h1 id="name">Skulk</h1>
+    <div id="herd" aria-hidden="true"></div>
+    <svg id="fox" viewBox="0 0 200 180" aria-hidden="true">
+      <path fill="#d9561a" d="M38 182q-6-62 62-62t62 62z"/>
+      <path fill="#fff6e2" d="M74 182q0-40 26-40t26 40z"/>
+      <path fill="#ff7b32" d="M30 76L26 8q30 8 48 34h52q18-26 48-34l-4 68q6 26-22 46-24 22-48 24-24-2-48-24-28-20-22-46z"/>
+      <path fill="#d9561a" d="M126 42q18-26 48-34l-4 68q6 26-22 46-24 22-48 24 44-34 26-104z"/>
+      <path fill="#17302e" d="M38 24q14 6 24 20l-20 18zM162 24q-14 6-24 20l20 18z"/>
+      <path fill="#fff6e2" d="M31 92q34-6 52 16 8 10 17 10t17-10q18-22 52-16-2 16-21 30-24 22-48 24-24-2-48-24-19-14-21-30z"/>
+      <path fill="#17302e" d="M88 116q12-7 24 0-4 13-12 13t-12-13z"/>
+      <g class="open" fill="#17302e"><ellipse cx="68" cy="80" rx="8" ry="10"/><ellipse cx="132" cy="80" rx="8" ry="10"/><circle cx="71" cy="76" r="3" fill="#fff6e2"/><circle cx="135" cy="76" r="3" fill="#fff6e2"/></g>
+      <g class="shut" fill="none" stroke="#17302e" stroke-width="5" stroke-linecap="round"><path d="M58 83q10-13 20 0M122 83q10-13 20 0"/></g>
+      <path class="grin" fill="none" stroke="#17302e" stroke-width="3.5" stroke-linecap="round" d="M86 132q8 7 14-1 6 8 14 1"/>
+      <path class="sad" fill="none" stroke="#17302e" stroke-width="3.5" stroke-linecap="round" d="M90 137q10-7 20 0"/>
+    </svg>
+  </div>
+  <main>
+    <section id="home">
+      <p class="lead">Crows come in murders and owls in parliaments. Pick the real group word for each animal. The words you miss come back more often until they stick.</p>
+      <div class="row"><button class="go" id="play">Play</button></div>
+      <div id="stats"></div>
+      <details id="guide"><summary>Words you have met</summary><ul class="words" id="met"></ul><div class="row"><button class="quiet" id="reset">Erase my progress</button></div></details>
+    </section>
+    <section id="quiz" hidden>
+      <div id="top"><button id="quit">Exit</button><div id="track" aria-hidden="true"></div><span id="streak"></span></div>
+      <h2 id="q" tabindex="-1"></h2>
+      <div id="opts"></div>
+      <div id="say"><p id="msg" aria-live="polite"></p><button class="go" id="next" hidden>Next</button></div>
+    </section>
+    <section id="end" hidden>
+      <h2 id="score" tabindex="-1" style="font-size:clamp(34px,7vw,56px)"></h2>
+      <p class="lead" id="verdict" style="margin-top:8px"></p>
+      <ul class="words" id="missed" style="margin-top:16px"></ul>
+      <div class="row"><button class="go" id="again">Next round</button><button class="quiet" id="copy">Copy my result</button><button class="quiet" id="back">Home</button></div>
+    </section>
+  </main>
+</div>
+<script>
+/*CORE*/
+// animal | emoji | level | kind | answer | other accepted words | two jokes | memory hook
+const DATA = `
+lions|🦁|1|m|pride|sawt,coalition|manespread,nap|Lions look proud, and they know it.
+wolves|🐺|1|m|pack|rout,route|howlaround,group chat|The original pack, long before backpacks.
+bees|🐝|1|i|swarm|cast,cluster,drift,grist,hive,hum,rabble,stand|buzzword,overtime|Bees swarm when part of a colony leaves to find a new home.
+geese|🪿|1|b|gaggle|skein,wedge,plump,team,chevron|lawsuit,honkathon|A gaggle on the ground, but a skein in the air.
+ants|🐜|1|i|colony|army,bivouac,bike|picnic,supply chain|A colony has a queen and a lot of staff.
+sheep|🐑|1|m|flock|drove,fold,trip,cast,drift|jumper,insomnia|Sheep share this word with birds.
+dolphins|🐬|1|f|pod|team,herd|squeakeasy,splash mob|Think of peas in a pod, but faster.
+puppies|🐶|1|m|litter|brood,kennel,grumble|chaos,shoe budget|They litter the floor with everything else, too.
+monkeys|🐒|1|m|troop|wilderness,barrel,cartload,tribe|bananarama,meeting|Like a troop of soldiers with no discipline.
+kangaroos|🦘|1|m|mob|court|trampoline,pocketful|In Australia, even the wildlife has a mob.
+fish|🐟|1|f|school|run,haul,catch,draught,fray|spa day,bubble|They stay in school. Follow their example.
+cows|🐄|1|m|herd|obstinacy,drove,kine,team,fold,gang,yoke,drift|cheeseboard,moovement|You herd it here first.
+crows|🐦‍⬛|2|b|murder|horde,hover,muster,parcel,conspiracy,unkindness|podcast,grudge|Folklore tied crows to death, and the name stuck.
+owls|🦉|2|b|parliament|stare,wisdom|night shift,whodunit|Wise-looking, up all night, and hooting at each other.
+foxes|🦊|2|m|skulk|leash,lease,earth|heist,alibi|To skulk is to sneak about. It is also the name of this game.
+ravens|🐦‍⬛|2|b|unkindness|conspiracy,treachery,murder|poetry slam,eyeliner|Never expect a raven to be kind.
+flamingos|🦩|2|b|flamboyance|stand|yoga class,cocktail|Flamingo and flamboyant even start the same way.
+giraffes|🦒|2|m|tower|journey,corps|neckline,basketball team|The tallest animal gets the tallest word.
+hippos|🦛|2|m|bloat|pod,crash,thunder,sloat|spa weekend,bathtub|They do look a little bloated.
+rhinos|🦏|2|m|crash|stubbornness|fender bender,charger|Big, fast and short-sighted. A crash is coming.
+zebras|🦓|2|m|dazzle|zeal,cohort|barcode,crosswalk|All those moving stripes dazzle the eye.
+cats|🐈|2|m|clowder|cluster,clutter,glaring,pounce,nuisance,destruction,kindle|judgement,keyboard|Clowder is a cousin of the word clutter.
+hyenas||2|m|cackle|clan|sitcom,laugh track|They sound as if they are laughing.
+porcupines||2|m|prickle|family,array|acupuncture,pincushion|Hug one and you will remember the word.
+jellyfish|🪼|2|f|smack|bloom,brood,fluther,smuth,swarm|trifle,wobble|A smack is just what their sting feels like.
+starlings|🐦|2|b|murmuration|chattering,clattering,congregation,cloud|screensaver,flash mob|Named for the murmur of thousands of wings.
+penguins|🐧|2|b|waddle|huddle,raft,parcel,rookery,tuxedo|black tie,snowball|On land they waddle. In the water they are a raft.
+parrots|🦜|2|b|pandemonium|company|echo,spoiler|Put twenty parrots in a room and listen.
+camels|🐫|2|m|caravan|train,flock|hump day,thirst|A caravan crossed the desert before it had wheels.
+tigers|🐅|2|m|ambush|streak|cereal,surprise party|You will not see it coming.
+leopards|🐆|2|m|leap|lepe|fashion week,dot matrix|A leopard leaps, and both words start with le.
+sharks|🦈|2|f|shiver|gam,herd|soundtrack,dentistry|Say it while you are swimming.
+larks|🐦|3|b|exaltation|bevy,ascension|alarm clock,good mood|Larks sing high in the sky, as if exalting.
+bears|🐻|3|m|sleuth|sloth|picnic raid,hibernation|Picture a bear with a magnifying glass.
+apes|🦧|3|m|shrewdness|band,family|think tank,armchair|Apes are shrewd. This one makes sense.
+turtles|🐢|3|r|bale|dule,turn|slowdown,shell company|Like a bale of hay, and about as quick.
+ferrets||3|m|business|busyness,fesnying|sock drawer,startup|From busyness: ferrets never sit still.
+moles||3|m|labour|labor,movement|spy ring,lawn problem|All that digging is hard labour.
+finches|🐦|3|b|charm|chirm,trembling|tweetstorm,seedy bar|From an old word for the sound of birdsong.
+hedgehogs|🦔|3|m|array|prickle|hairbrush,speed run|An array of spikes, neatly arranged.
+badgers|🦡|3|m|cete|set,sett,company,clan|nagging,hard hat|An old word for badgers. They live in a sett and gather in a cete.
+eagles|🦅|3|b|convocation|aerie|comb-over,national anthem|A grand gathering for a grand bird.
+herons|🪶|3|b|siege|sedge,sege,flight|stilt walk,stakeout|A heron waits by the water like an army at the gate.
+lapwings|🐦|3|b|deceit|desert|fake ID,plot twist|They fake a broken wing to lure predators from the nest.
+nightingales|🐦|3|b|watch|route,match|karaoke,encore|They sing through the night watch.
+partridges|🐦|3|b|covey|bevy,roost|pear tree,Christmas list|A covey is small, just a family or two.
+pheasants|🐦|3|b|bouquet|eye,nest,nide,nye,covey|wallpaper,hatstand|When flushed, they burst up like a bunch of flowers.
+toads|🐸|3|r|knot|knob,army|wart hog,handbag|Picture a tangle of toads.
+wombats||3|m|wisdom||cube root,doorstop|They look wise, and nobody can prove otherwise.
+squirrels|🐿️|3|m|scurry|dray,drey|nut allergy,lost property|They are never seen doing anything else.
+otters|🦦|3|m|romp|raft,family,bevy,lodge|hand-holding,water slide|A romp on land, a raft on the water.
+lemurs||3|m|conspiracy||staring contest,dance crew|Those wide eyes are hiding something.
+cobras|🐍|3|r|quiver|bed,nest,den,pit|hoodie,hissy fit|A quiver holds arrows. This one holds fangs.
+cheetahs|🐆|3|m|coalition||speeding ticket,photo finish|Male cheetahs team up in small coalitions.
+crocodiles|🐊|3|r|bask|congregation,float,menace,nest,raft|handbag,smile|They bask in the sun all day.
+stingrays||3|f|fever||pancake,frisbee|One sting and you may feel feverish.
+cockroaches|🪳|3|i|intrusion||flatmate,rent increase|Nobody invited them.
+raccoons|🦝|3|m|gaze|brace,committee,nursery,smack|bin night,burglary|Two masked eyes, gazing from your bin.
+skunks|🦨|3|m|surfeit|stench|cologne,social distance|A surfeit is too much. One skunk is already a surfeit.
+kittens|🐱|3|m|kindle|kendle,clutter,pillow,intrigue,clowder|cuteness,yarn ball|To kindle once meant to give birth.
+wild boar|🐗|3|m|sounder|singular,drift|truffle shuffle,mud bath|Listen for the grunting: that is the sounder.
+elephants|🐘|3|m|memory|parade|trunk show,peanut gallery|An elephant never forgets, so neither should you.
+swans|🦢|3|b|lamentation|bank,bevy,wedge,herd,regatta|ballet,arm breaker|Think of the swan song.
+frogs|🐸|1|r|army|knot,chorus|hopscotch,prince audition|Green uniforms, lots of jumping: clearly an army.
+dogs|🐕|1|m|kennel|grumble,cry,leash,lease,brace,mute,relay,comedy,cowardice|slipper,zoomies|The word for their house also covers the guests.
+snakes|🐍|1|r|slither|knot,ball,den,nest,rumba,pit,trogle,bed|hosepipe,belt|It is exactly how they move.
+rabbits|🐇|1|m|warren|fluffle,down,nest,wrack,bury|magic show,carrot|The name of their tunnels is also the name of the group.
+mice|🐁|1|m|mischief|nest,horde|cheese heist,squeak|Check your cheese, then remember the word.
+beavers|🦫|2|m|lodge|family|dam nuisance,lumberyard|They live in a lodge, like skiers.
+chicks|🐥|2|b|peep|brood,clutch|fluff,nugget|It is the only word they can say.
+ducks|🦆|2|b|paddling|raft,herd,string,badling,brace,brood,safe,sord,sore,waddling,waddle,bunch,fleet,knob,plump,team|bread queue,quack squad|Calm on top, paddling underneath.
+horses|🐎|2|m|string|band,field,harras,rag,stable,stud,team,remuda,span,drift|hay fever,photo finish|Racehorses from one stable are a string.
+whales|🐋|2|f|gam|herd,mob,troop,float,grind|blubbering,karaoke|Whaling crews also called a friendly visit at sea a gam.
+butterflies|🦋|2|i|kaleidoscope|flight,flutter,rabble|stomach ache,makeover|Shifting colours and patterns, no batteries needed.
+bats|🦇|2|m|cauldron|camp,cloud,flock|hangover,sleepover|Bats and a cauldron: the witch has everything.
+spiders|🕷️|2|i|clutter|cluster,venom|web design,eviction|Leave clutter in a corner and spiders will join it.
+locusts||2|i|plague|host|buffet,leftovers|A plague of locusts is straight out of the Bible.
+ladybirds|🐞|2|i|loveliness|bloom|polka,dress code|Everyone agrees that they are lovely.
+lizards|🦎|2|r|lounge||sunbed,deckchair|A lounge lizard, but in bulk.
+turkeys|🦃|2|b|rafter|gang|food coma,stuffing|Picture turkeys hiding in the rafters before Christmas.
+vultures||2|b|wake|carpet,cast,committee,kettle,venue,volt,vortex|funeral buffet,soup kitchen|At a feast they are a wake, as at a funeral.
+hawks|🦅|2|b|kettle|tower,aerie,eirey,boil,cast,cauldron,flight|talon show,drone|They circle upwards like steam from a kettle.
+gorillas|🦍|2|m|whoop|band,family|gym membership,chest day|Whoop is what you do when one waves at you.
+pandas|🐼|2|m|embarrassment|sleuth|bamboozle,nap time|All that tumbling off logs is embarrassing.
+peacocks|🦚|2|b|ostentation|muster,mustering,splendour,pride|red carpet,selfie|Ostentation means showing off. Enough said.
+pigeons|🐦|2|b|kit|flight|statue club,breadcrumb|Racing pigeons flying together are a kit.
+snails|🐌|2|r|escargatoire|rout,walk|rush hour,marathon|It has the French word escargot hiding inside.
+goats|🐐|2|m|trip|tribe,trippe,flock,drift|tin can,headbutt|Watch them on a cliff and hope nobody trips.
+mosquitoes|🦟|2|i|scourge||blood drive,night buzz|A scourge is a cause of great suffering. Correct.
+crickets|🦗|2|i|orchestra||awkward silence,wicket|They rub their wings together like tiny violins.
+starfish|⭐|2|f|galaxy|asteroid|five-a-side,red carpet|Where else would you find so many stars?
+gulls||2|b|squabble||chip theft,beach party|Drop one chip and watch it happen.
+alligators|🐊|2|r|congregation|bask|handbag protest,swamp meet|They gather like a church crowd, with more teeth.
+pelicans||2|b|scoop|pod|shopping bag,ice cream|That beak is one big scoop.
+rattlesnakes|🐍|2|r|rumba|nest,knot,ball,den,pit,bed,slither|maraca,baby toy|They bring their own percussion to the dance.
+aardvarks||3|m|armoury|armory|dictionary,ant buffet|The name starts with aar, and so nearly does the armoury.
+armadillos||3|m|roll||bowling league,body armour|Some armadillos roll up into a ball.
+baboons|🐒|3|m|flange|rumpus,congress|red seat,hair salon|It started as a joke in a British TV sketch.
+barracudas||3|f|battery||toothpaste,dental plan|A battery of guns, or of teeth.
+buffaloes|🐃|3|m|obstinacy|gang,drove|chicken wing,roadblock|Try asking one to move.
+bullfinches|🐦|3|b|bellowing||bull market,foghorn|Take the bull in the name literally.
+cormorants||3|b|gulp|flight|fish supper,wet coat|They swallow fish whole. Gulp.
+deer|🦌|3|m|rangale|bunch,leash,bevy|headlight,antler rack|Deer range over the hills: a rangale.
+donkeys|🫏|3|m|pace|coffle,drove|seaside ride,eeyoredom|They choose the pace, not you.
+doves|🕊️|3|b|pitying|arc,cote,dole,dule,flight,piteousness,exaltation|peace treaty,wedding|Listen to that sad cooing and take pity.
+eels||3|f|bed|swarm|slip,sushi roll|They bury themselves in the river bed.
+goldfish|🐠|3|f|troubling||short memory,funfair prize|So many goldfish, and that is troubling.
+guineafowl||3|b|confusion|rasp|mistaken identity,speckle|Neither from Guinea pigs nor from your usual fowl: confusing.
+hamsters|🐹|3|m|horde||wheel,cheek|They hoard food, so a horde of hoarders.
+hares|🐇|3|m|husk|band,down,don,dun,drove,flick,lease,leash,trace,trip|tortoise grudge,tea party|Husky hares in a husk.
+iguanas|🦎|3|r|mess||sunburn,green screen|Nobody tidies up after an iguana.
+jaguars|🐆|3|m|prowl|leap,parade,shadow|car park,showroom|They prowl through the forest at night.
+jays|🐦|3|b|scold|band,party|blue mood,peanut row|Jays are loud, and it always sounds like telling off.
+kingbirds|🐦|3|b|tyranny|court,coronation|crown,monarchy|Their scientific name is Tyrannus.
+lobsters|🦞|3|f|risk||butter bath,claw machine|Putting your hand in the tank is a risk.
+lyrebirds||3|b|musket||tribute act,ringtone|They copy almost any sound, so why not a musket?
+magpies|🐦|3|b|tittering|tiding,mischief,murder,parliament,gulp,charm,conventicle|jewel heist,bling|That chattering sounds like gossip and giggles.
+minnows|🐟|3|f|steam||small fry,footnote|Steam is made of tiny drops, and this of tiny fish.
+mongooses||3|m|committee|delegation,mob|snake club,plural debate|They formed a committee to decide the plural.
+moths|🦋|3|i|eclipse||jumper lunch,lampshade|Enough moths around a lamp will block the light.
+mules||3|m|barren|rake,drove|stubborn streak,kick|Mules can almost never have young: they are barren.
+newts||3|r|armada||pondlife,eyeball|A tiny fleet setting sail across the pond.
+opossums||3|m|passel||drama class,fake funeral|Opossum, possum, passel: say them quickly.
+peccaries|🐗|3|m|squadron||bacon,cactus lunch|Pigs might fly, so they have a squadron.
+platypuses||3|m|paddle||design error,mash-up|They have the bill and the feet for it.
+plovers|🐦|3|b|wing|congregation,deceit,desert|pullover,beach jog|The simplest one: a bird has it, so has the group.
+polar bears|🐻‍❄️|3|m|aurora|celebration,sleuth,sloth|snow day,ice bucket|The northern lights shine above them.
+prairie dogs||3|m|town|coterie|whack-a-mole,lookout|Their huge burrow networks really are called towns.
+puffins|🐧|3|b|circus|improbability|clown school,beak parade|They have the face paint for it.
+pugs|🐶|3|m|grumble|kennel,cry,leash|snore,wrinkle|The sound of a pug doing anything at all.
+quails|🐦|3|b|bevy|covey|tiny egg,topknot|A bevy is a word for birds and beauties.
+rooks|🐦‍⬛|3|b|building|parliament,murder|chess set,castle|A rook is also a castle, and a castle is a building.
+salamanders|🦎|3|r|maelstrom||campfire,wet sock|A maelstrom is a whirlpool. Salamanders like it wet.
+snipes|🐦|3|b|wisp|walk|cheap shot,auction|A wisp vanishes over the marsh, and so does a snipe.
+storks||3|b|mustering|muster|baby shower,delivery van|They muster on rooftops, ready for a delivery.
+swallows|🐦|3|b|swoop|flight|cough drop,long holiday|Watch one catch a fly on the wing.
+teals|🦆|3|b|spring|knob,raft,paddling|paint chart,sofa|Teal can spring straight up from the water.
+thrushes|🐦|3|b|mutation|company|song contest,snail bar|Thrushes moult, and mutation means change.
+toucans||3|b|durante||fruit salad,cereal box|After Jimmy Durante, a comedian with a famous nose.
+weasels||3|m|sneak|gang,confusion|pop,loophole|You would expect nothing less of a weasel.
+wildebeest||3|m|implausibility|confusion,improbability|river crossing,stampede|A million of them on the move is hard to believe.
+woodcocks|🐦|3|b|fall||camouflage,wobble|They drop out of the sky at dusk, as if they fall.
+woodpeckers||3|b|descent|descension|headache,drum solo|Some work their way down a trunk: a descent.`
+  .trim().split('\n').map(l => {
+    const [name, emoji, level, kind, word, ok, jokes, hook] = l.split('|');
+    return {name, emoji, level: +level, kind, word, ok: ok ? ok.split(',') : [], jokes: jokes.split(','), hook};
+  });
+// Loose words that are fair for a whole kind of animal: never offered as wrong answers for it.
+const LOOSE = {m: 'herd pack litter troop mob colony', b: 'flock colony', i: 'swarm colony cloud army nest', f: 'school pod', r: 'colony'};
+const POOL = ['subscription', 'spreadsheet', 'queue', 'misunderstanding', 'reboot', 'side hustle', 'committee meeting', 'brunch', 'refund', 'traffic jam', 'loyalty scheme', 'group selfie'];
+const BY = Object.fromEntries(DATA.map(a => [a.name, a]));
+const ROUND = 10, MAX_OLD = 6, TOP = 5, GAP = 20;
+const KINDS = {m: '🐾', b: '🪶', i: '🪲', f: '🐟', r: '🦎'};
+
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fair = (a, w) => w === a.word || a.ok.includes(w) || LOOSE[a.kind].split(' ').includes(w);
+// Weighted draw without replacement.
+function draw(list, n, weight) {
+  const left = [...list], out = [];
+  while (out.length < n && left.length) {
+    let r = Math.random() * left.reduce((s, x) => s + weight(x), 0), i = 0;
+    while (i < left.length - 1 && (r -= weight(left[i])) > 0) i++;
+    out.push(left.splice(i, 1)[0]);
+  }
+  return out;
+}
+// p[name] = {b: box 1-5, bad: still a mistake to fix, n: number of the question it was last asked in, seen: last wrong options}
+// shown[word] = number of the last question that had the word among its options
+const rested = (n, last) => last === undefined || n - last > GAP;
+// n0 = questions answered so far. No animal is asked again until GAP other questions have gone by.
+function makeRound(p, n0, shown = {}) {
+  const out = [];
+  let old = 0, known = 0;
+  for (let n = n0 + 1; n <= n0 + ROUND; n++) {
+    const left = DATA.filter(a => !out.includes(a)), due = left.filter(a => p[a.name] && rested(n, p[a.name].n));
+    const bad = due.filter(a => p[a.name].bad), good = due.filter(a => !p[a.name].bad);
+    const unmet = left.filter(a => !p[a.name]), low = Math.min(...unmet.map(a => a.level)), fresh = unmet.filter(a => a.level === low);
+    const list = bad.length && old < MAX_OLD && Math.random() < .7 ? bad
+      : good.length && known < 2 && Math.random() < .3 ? good
+      : [fresh, good, bad].find(l => l.length);
+    const calm = list.filter(a => rested(n, shown[a.word]));
+    const [a] = draw(calm.length ? calm : list, 1, a => p[a.name] ? 2 ** (TOP - p[a.name].b) * (n - p[a.name].n) : 1);
+    if (list === bad) old++;
+    if (list === good) known++;
+    out.push(a);
+  }
+  return out.map(a => a.name);
+}
+// Six options: the answer, four real words for other animals, one joke.
+// Wrong words are the ones not seen lately, and never an answer still to come in this round.
+function makeOptions(a, seen = [], shown = {}, n = 1, later = []) {
+  const cost = d => (later.includes(d.name) ? 4 : 0) + (seen.includes(d.word) ? 2 : 0) + (rested(n, shown[d.word]) ? 0 : 1 + (shown[d.word] - n) / 100);
+  const real = shuffle(DATA.filter(d => !fair(a, d.word))).sort((x, y) => cost(x) - cost(y));
+  const jokes = [...shuffle(a.jokes), ...shuffle(POOL)].filter(j => !seen.includes(j));
+  return shuffle([{w: a.word, t: 'yes'}, ...real.slice(0, 4).map(d => ({w: d.word, t: 'real', of: d.name})), {w: jokes[0], t: 'joke'}]);
+}
+function learn(p, name, right, n) {
+  const s = p[name] ||= {b: 1, bad: false};
+  s.b = right ? Math.min(TOP, s.b + 1) : 1;
+  if (!right) s.bad = true; else if (s.b > 2) s.bad = false;
+  s.n = n;
+}
+// Progress saved by the first version counted rounds, not questions.
+function migrate(s) {
+  if (s.n !== undefined) return s;
+  s.n = s.round * 12; s.shown = {};
+  for (const x of Object.values(s.p)) { x.n = (x.r || 0) * 12; delete x.r; }
+  if (s.queue) { s.queue = null; s.round--; if (s.view === 'quiz') s.view = 'home'; }
+  return s;
+}
+/*END*/
+{
+const $ = id => document.getElementById(id), KEY = 'skulk-v1', app = $('app');
+let S = {p: {}, n: 0, shown: {}, round: 0, view: 'home'};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const phrase = a => (/^[aeiou]/.test(a.word) ? 'an ' : 'a ') + a.word + ' of ' + a.name;
+const herd = (e, n) => $('herd').innerHTML = `<span>${e || '🐾'}</span>`.repeat(n);
+
+function show(view) {
+  S.view = view;
+  for (const v of ['home', 'quiz', 'end']) $(v).hidden = v !== view;
+  app.className = view === 'home' ? 'home' : '';
+  $('name').hidden = view !== 'home';
+  scrollTo(0, 0);
+}
+function home() {
+  show('home'); herd('', 0);
+  const met = DATA.filter(a => S.p[a.name]), done = met.filter(a => S.p[a.name].b === TOP).length;
+  $('play').textContent = S.queue ? 'Continue round ' + S.round : S.round ? 'Play round ' + (S.round + 1) : 'Play';
+  $('stats').innerHTML = `<div class="bar"><i style="width:${done / DATA.length * 100}%"></i><i style="width:${(met.length - done) / DATA.length * 100}%"></i></div>
+    <div class="key"><span><b>${done}</b> mastered</span><span><b>${met.length - done}</b> learning</span><span><b>${DATA.length - met.length}</b> still to meet</span></div>`;
+  $('guide').hidden = !met.length;
+  $('reset').textContent = 'Erase my progress';
+  $('met').innerHTML = met.sort((a, b) => S.p[a.name].b - S.p[b.name].b).map(a =>
+    `<li><span>${cap(phrase(a))}</span><small>${S.p[a.name].b === TOP ? 'Mastered' : 'Level ' + S.p[a.name].b + ' of ' + TOP}</small></li>`).join('');
+  save();
+}
+function start() {
+  if (!S.queue) {
+    S.round++;
+    Object.assign(S, {queue: makeRound(S.p, S.n, S.shown), at: 0, log: [], first: {}, streak: 0, opts: null, pick: null});
+  }
+  show('quiz'); ask();
+}
+function ask() {
+  const a = BY[S.queue[S.at]];
+  S.pick ??= null;
+  if (!S.opts) {
+    S.opts = makeOptions(a, S.p[a.name]?.seen, S.shown, S.n + 1, S.queue.slice(S.at + 1));
+  }
+  app.className = '';
+  herd(a.emoji || KINDS[a.kind], 5);
+  $('q').innerHTML = `<u>&nbsp;</u> of ${a.name}`;
+  $('q').setAttribute('aria-label', 'Which word means a group of ' + a.name + '?');
+  $('opts').innerHTML = S.opts.map((o, i) => `<button data-i="${i}"><kbd>${i + 1}</kbd><span>${cap(o.w)}</span></button>`).join('');
+  $('msg').textContent = S.p[a.name]?.bad ? 'You missed this one before. Try it again.' : '';
+  $('next').hidden = true;
+  track(); save();
+  if (S.pick !== null) reveal(); else $('q').focus({preventScroll: true});
+}
+function track() {
+  $('track').innerHTML = S.queue.map((_, i) => `<i class="${i < S.log.length ? (S.log[i] ? 'y' : 'n') : i === S.at ? 'now' : ''}"></i>`).join('');
+  $('streak').textContent = S.streak > 1 ? S.streak + ' in a row' : (S.at + 1) + ' of ' + S.queue.length;
+}
+function answer(i) {
+  if (S.view !== 'quiz' || S.pick !== null || !S.opts?.[i]) return;
+  const name = S.queue[S.at], right = S.opts[i].t === 'yes';
+  S.pick = i;
+  S.n++;
+  learn(S.p, name, right, S.n);
+  for (const o of S.opts) if (o.t !== 'joke') S.shown[o.w] = S.n;
+  S.p[name].seen = S.opts.filter(o => o.t !== 'yes').map(o => o.w);
+  S.first[name] = {ok: right};
+  S.log.push(right);
+  S.streak = right ? S.streak + 1 : 0;
+  track(); save(); reveal();
+}
+function reveal() {
+  const a = BY[S.queue[S.at]], got = S.opts[S.pick], right = got.t === 'yes';
+  app.className = right ? 'good' : 'bad';
+  $('q').innerHTML = `<u class="done">${cap(a.word)}</u> of ${a.name}`;
+  $('q').setAttribute('aria-label', cap(phrase(a)));
+  [...$('opts').children].forEach((b, i) => {
+    const o = S.opts[i];
+    b.disabled = true;
+    if (o.t === 'yes') b.className = 'right'; else if (i === S.pick) b.className = 'wrong';
+    if (o.t === 'yes' || i === S.pick) b.firstChild.textContent = o.t === 'yes' ? '✓' : '✗';
+    b.lastChild.innerHTML += `<small>${o.t === 'yes' ? a.name : o.t === 'real' ? o.of : 'we made it up'}</small>`;
+  });
+  const why = right ? 'Right!' : got.t === 'joke' ? `If only. We made up “${got.w}”.` : `Not quite. That word goes with ${got.of}.`;
+  $('msg').innerHTML = `${why} It is <b>${phrase(a)}</b>. ${a.hook}`;
+  $('next').textContent = S.at + 1 < S.queue.length ? 'Next' : 'See my score';
+  $('next').hidden = false;
+  $('next').focus({preventScroll: true});
+  $('next').scrollIntoView({block: 'nearest'});
+}
+function next() {
+  S.opts = S.pick = null;
+  if (++S.at < S.queue.length) return ask();
+  S.result = {round: S.round, first: Object.entries(S.first).map(([n, f]) => [n, f.ok])};
+  S.queue = null;
+  end();
+}
+function end() {
+  show('end'); save();
+  const {first} = S.result, good = first.filter(f => f[1]).length, miss = first.filter(f => !f[1]).map(f => BY[f[0]]);
+  app.className = good >= 7 ? 'good' : '';
+  herd('🦊', 3);
+  $('score').textContent = `${good} of ${first.length} right`;
+  $('verdict').textContent = miss.length ? 'These words will come back in a later round:' : 'A perfect round. The fox is impressed.';
+  $('missed').innerHTML = miss.map(a => `<li><span>${cap(phrase(a))}</span></li>`).join('');
+  $('copy').textContent = 'Copy my result';
+  $('score').focus({preventScroll: true});
+}
+$('play').onclick = $('again').onclick = start;
+$('quit').onclick = $('back').onclick = home;
+$('next').onclick = next;
+$('opts').onclick = e => { const b = e.target.closest('button'); if (b) answer(+b.dataset.i); };
+addEventListener('keydown', e => { if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && /^[1-6]$/.test(e.key)) answer(e.key - 1); });
+$('reset').onclick = e => {
+  if (e.target.textContent.startsWith('Erase')) return e.target.textContent = 'Tap again to erase everything';
+  S = {p: {}, n: 0, shown: {}, round: 0, view: 'home'}; home();
+};
+$('copy').onclick = async e => {
+  const {round, first} = S.result, b = e.currentTarget;
+  const text = `Skulk, round ${round}: ${first.filter(f => f[1]).length}/${first.length}\n${first.map(f => f[1] ? '🟨' : '🟧').join('')}\nWhat do you call a group of ${first[0][0]}?`;
+  try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copying is blocked here'; }
+};
+$('pines').innerHTML = [40, 110, 200, 330, 450, 580, 800, 890, 1000, 1090, 1170].map((x, i) => { const h = 90 + i * 37 % 60, y = 310; return `<path d="M${x} ${y - h}l${h * .22} ${h * .4}h-${h * .08}l${h * .16} ${h * .6}h-${h * .6}l${h * .16}-${h * .6}h-${h * .08}z"/>`; }).join('');
+
+function boot(d) {
+  let s = d?.s;
+  if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch {}
+  if (s?.p) S = migrate(s);
+  if (S.view === 'quiz' && S.queue) start(); else if (S.view === 'end' && S.result) end(); else home();
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({s: S}));
+if (hot?.ready) hot.ready(boot); else boot(hot?.data);
+}
+</script>
+</body>
+</html>
